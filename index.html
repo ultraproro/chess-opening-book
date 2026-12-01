@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Chess Openings">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Chess Openings Survivor — v1.407</title>
+<title>Chess Openings Survivor — v1.408</title>
 <style>
 :root{--panel:#171a33;--card:#1c2142;--line:#2a2f5f;--text:#eef2ff;--muted:#9fb1ff;}
 *{box-sizing:border-box}
@@ -405,7 +405,7 @@ piece.fading {
 <body>
 
 <header>
-  <h1>Chess Openings Survivor — v1.407</h1>
+  <h1>Chess Openings Survivor — v1.408</h1>
   <div id="localFileBanner" style="display:none;background:#7d2020;color:#ffd6a6;border-radius:8px;padding:8px 14px;margin-bottom:10px;font-size:13px;font-weight:bold;text-align:center">
     ⚠️ You are using a local file — this may not be the latest version.
     <a href="https://ultraproro.github.io/chess-opening-book/" style="color:#fff;margin-left:8px;text-decoration:underline">Open live version ↗</a>
@@ -428,6 +428,7 @@ piece.fading {
         <button id="modeReviewBtn" class="secondary boardModeBtn">Review</button>
         <button id="modeAnalysisBtn" class="secondary boardModeBtn">Analysis</button>
         <button id="modeArcadeBtn" class="secondary boardModeBtn">Survival 2 ⚡</button>
+        <button id="modeEndgameBtn" class="secondary boardModeBtn">Endgames ♔</button>
       </div>
       <div id="boardContent">
       <div class="small" id="turn">—</div>
@@ -491,6 +492,32 @@ piece.fading {
         </div>
         <div id="lichessStatus" class="small" style="color:var(--muted);margin-bottom:8px"></div>
         <div id="lichessResults"></div>
+      </div>
+      <div id="endgameContent" style="display:none;padding:8px 0">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+          <span style="font-size:15px;font-weight:bold;color:#cfe0ff">King &amp; pawn endgames</span>
+          <select id="egThemeSel" style="font-size:12px;margin-left:auto">
+            <option value="mixed">Mixed themes</option>
+            <option value="square">Rule of the square</option>
+            <option value="opposition">Opposition &amp; key squares</option>
+            <option value="rookpawn">Rook pawn</option>
+            <option value="advanced">Advanced pawn</option>
+          </select>
+        </div>
+        <div class="small" id="egStats" style="margin-bottom:6px"></div>
+        <div class="small" id="egTheme" style="color:#c9a6ff;font-weight:bold;letter-spacing:.5px"></div>
+        <div id="egPrompt" style="font-size:14px;margin:4px 0 10px"></div>
+        <div style="display:flex;justify-content:center"><div class="boardWrap cg-host" id="egWrap"><div id="egCg" class="cg-wrap"></div><div class="coords files" id="egFiles"></div><div class="coords ranks" id="egRanks"></div></div></div>
+        <div id="egAnswerRow" style="display:flex;gap:10px;justify-content:center;margin-top:12px">
+          <button id="egWinBtn" style="font-size:16px;font-weight:bold;padding:10px 22px;background:#2e6b3a;border-color:#3a7d44">Winning</button>
+          <button id="egDrawBtn" style="font-size:16px;font-weight:bold;padding:10px 22px;background:#5b4a1e;border-color:#7d6420">Drawn</button>
+          <button id="egSkipBtn" class="secondary">Skip</button>
+        </div>
+        <div id="egResult" class="banner" style="display:none;margin-top:10px"></div>
+        <div id="egAfterRow" style="display:none;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap">
+          <button id="egNextBtn" style="font-size:15px;font-weight:bold;padding:8px 20px">Next position →</button>
+          <a id="egLichess" class="secondary" target="_blank" rel="noopener" style="display:inline-block;padding:8px 12px;border:1px solid #2a2f5f;border-radius:10px;background:#1b214d;color:#fff;text-decoration:none;font-size:13px">Open in Lichess ↗</a>
+        </div>
       </div>
       <div id="analysisContent" style="display:none;padding:8px 0">
         <div style="margin-bottom:10px;font-size:13px;color:var(--muted)">
@@ -576,6 +603,7 @@ piece.fading {
           <option value="review">Review</option>
           <option value="analysis">Analysis</option>
           <option value="arcade">Survival 2</option>
+          <option value="endgame">Endgames</option>
         </select>
       </label>
       <div class="controls">
@@ -1297,6 +1325,8 @@ const LS_PREF='openingsSurvivorPrefs_v1';
   modeAnalysisBtn && modeAnalysisBtn.addEventListener('click', ()=>{ if(modeEl){ modeEl.value='analysis'; modeEl.dispatchEvent(new Event('change')); } });
   const modeArcadeBtnEl = document.getElementById('modeArcadeBtn');
   modeArcadeBtnEl && modeArcadeBtnEl.addEventListener('click', ()=>{ if(modeEl){ modeEl.value='arcade'; modeEl.dispatchEvent(new Event('change')); } });
+  const modeEndgameBtnEl = document.getElementById('modeEndgameBtn');
+  modeEndgameBtnEl && modeEndgameBtnEl.addEventListener('click', ()=>{ if(modeEl){ modeEl.value='endgame'; modeEl.dispatchEvent(new Event('change')); } });
 
   loadLocalBtn && loadLocalBtn.addEventListener('click', ()=>{ manualLoad(); });
   saveVariationBtn && saveVariationBtn.addEventListener('click', ()=>{ saveCurrentVariation(); });
@@ -1533,7 +1563,16 @@ function piecesMapFromBoard(){
     const mode = currentMode();
     const isReview = mode==='review';
     const isAnalysis = mode==='analysis';
-    const isBoard = !isReview && !isAnalysis;
+    const isEndgame = mode==='endgame';
+    const isBoard = !isReview && !isAnalysis && !isEndgame;
+    const modeEndgameBtn = document.getElementById('modeEndgameBtn');
+    if(modeEndgameBtn) modeEndgameBtn.classList.toggle('active', isEndgame);
+    const endgameContent = document.getElementById('endgameContent');
+    if(endgameContent){
+      const wasHidden = endgameContent.style.display === 'none';
+      endgameContent.style.display = isEndgame ? 'block' : 'none';
+      if(isEndgame && wasHidden && typeof egOnShow === 'function') egOnShow();
+    }
     if(modeSurvivalBtn) modeSurvivalBtn.classList.toggle('active', mode==='survival');
     if(modeExplorerBtn) modeExplorerBtn.classList.toggle('active', mode==='explorer');
     const modeArcadeBtn = document.getElementById('modeArcadeBtn');
@@ -1837,7 +1876,7 @@ function piecesMapFromBoard(){
   function startRun(){
     const wrongExplorerBtnEl = document.getElementById('wrongExplorerBtn');
     if(wrongExplorerBtnEl) wrongExplorerBtnEl.style.display = 'none';
-    if(currentMode()==='review' || currentMode()==='analysis'){ updateModeButtons(); return; }
+    if(currentMode()==='review' || currentMode()==='analysis' || currentMode()==='endgame'){ updateModeButtons(); return; }
     resetPosition();
 
     const parsedW = parseBook(bookWhiteEl.value);
@@ -2327,6 +2366,375 @@ function piecesMapFromBoard(){
 
   arcade = arcFreshState();
   arcSetRival(0);
+
+  // ================= Endgame trainer: exact K+P vs K solver =================
+  // Canonical form: the stronger side is White, pawn on files a-d (others are mirrored).
+  // Squares 0..63 = rank*8 + file (a1 = 0). Values: 0 illegal, 2 draw, 3 win.
+  var KPK = null;
+  function kpkF(s){ return s & 7; }
+  function kpkR(s){ return s >> 3; }
+  function kpkDist(a, b){ return Math.max(Math.abs((a&7)-(b&7)), Math.abs((a>>3)-(b>>3))); }
+  var KPK_KMOVES = (function(){
+    const out = [];
+    for(let s = 0; s < 64; s++){
+      const l = [];
+      for(let df = -1; df <= 1; df++) for(let dr = -1; dr <= 1; dr++){
+        if(!df && !dr) continue;
+        const f = (s&7) + df, r = (s>>3) + dr;
+        if(f >= 0 && f < 8 && r >= 0 && r < 8) l.push(r*8 + f);
+      }
+      out.push(l);
+    }
+    return out;
+  })();
+  function kpkPawnAttacks(p, sq){ return (sq>>3) === (p>>3) + 1 && Math.abs((sq&7) - (p&7)) === 1; }
+  // Does a queen/rook on `from` attack `to`? The white king blocks; the black king is ignored (it is the target).
+  function kpkSlideAttacks(piece, from, to, wk){
+    if(from === to) return false;
+    const df = (to&7) - (from&7), dr = (to>>3) - (from>>3);
+    const straight = df === 0 || dr === 0, diag = Math.abs(df) === Math.abs(dr);
+    if(!(straight || (piece === 'Q' && diag))) return false;
+    const sf = Math.sign(df), sr = Math.sign(dr);
+    let f = (from&7) + sf, r = (from>>3) + sr;
+    while(f !== (to&7) || r !== (to>>3)){
+      if(r*8 + f === wk) return false;
+      f += sf; r += sr;
+    }
+    return true;
+  }
+  // White has just promoted on q (Black to move). True if it is won with a queen or a rook.
+  function kpkPromoWins(wk, bk, q){
+    for(const piece of ['Q', 'R']){
+      if(kpkDist(bk, q) === 1 && kpkDist(wk, q) > 1) continue;     // Black captures the new piece
+      let hasMove = false;
+      for(const t of KPK_KMOVES[bk]){
+        if(t === q || kpkDist(t, wk) <= 1 || kpkSlideAttacks(piece, q, t, wk)) continue;
+        hasMove = true; break;
+      }
+      if(hasMove) return true;                                       // KQK / KRK with the piece safe
+      if(kpkSlideAttacks(piece, q, bk, wk)) return true;             // checkmate
+    }
+    return false;                                                    // stalemate or piece lost
+  }
+  function kpkIdx(stm, wk, bk, p){ return ((stm*64 + wk)*64 + bk)*24 + ((p>>3) - 1)*4 + (p&7); }
+  function kpkLegal(stm, wk, bk, p){
+    if(wk === bk || wk === p || bk === p || kpkDist(wk, bk) <= 1) return false;
+    if(stm === 0 && kpkPawnAttacks(p, bk)) return false;             // Black can't be in check with White to move
+    return true;
+  }
+  // Successors as indices; -1 = immediate draw, -2 = immediate win
+  function kpkChildren(stm, wk, bk, p){
+    const out = [];
+    if(stm === 0){
+      for(const t of KPK_KMOVES[wk]){ if(t !== p && kpkDist(t, bk) > 1) out.push(kpkIdx(1, t, bk, p)); }
+      const f = p + 8;
+      if(f !== wk && f !== bk){
+        if((f>>3) === 7) out.push(kpkPromoWins(wk, bk, f) ? -2 : -1);
+        else {
+          out.push(kpkIdx(1, wk, bk, f));
+          const f2 = p + 16;
+          if((p>>3) === 1 && f2 !== wk && f2 !== bk) out.push(kpkIdx(1, wk, bk, f2));
+        }
+      }
+    } else {
+      for(const t of KPK_KMOVES[bk]){
+        if(kpkDist(t, wk) <= 1 || kpkPawnAttacks(p, t)) continue;
+        if(t === p){ out.push(-1); continue; }                       // pawn undefended: captured
+        out.push(kpkIdx(0, wk, t, p));
+      }
+    }
+    return out;
+  }
+  function kpkBuild(){
+    const N = 2*64*64*24, val = new Uint8Array(N);
+    // Compute each position's successors once (flat arrays), then iterate to a fixed point
+    const ids = [], stms = [], starts = [0], kids = [], mated = [];
+    for(let stm = 0; stm < 2; stm++) for(let wk = 0; wk < 64; wk++) for(let bk = 0; bk < 64; bk++)
+      for(let pr = 1; pr <= 6; pr++) for(let pf = 0; pf < 4; pf++){
+        const p = pr*8 + pf;
+        if(!kpkLegal(stm, wk, bk, p)) continue;
+        const i = kpkIdx(stm, wk, bk, p);
+        val[i] = 1;
+        ids.push(i); stms.push(stm);
+        const ch = kpkChildren(stm, wk, bk, p);
+        for(const c of ch) kids.push(c);
+        starts.push(kids.length);
+        mated.push(stm === 1 && kpkPawnAttacks(p, bk) ? 1 : 0);
+      }
+    const K = Int32Array.from(kids), M = ids.length;
+    let pending = Int32Array.from({ length: M }, (_, j) => j), n = M;
+    while(true){
+      let w = 0, changed = false;
+      for(let q = 0; q < n; q++){
+        const j = pending[q], i = ids[j], a = starts[j], b = starts[j+1];
+        let res = 1;
+        if(stms[j] === 0){
+          let allDraw = true;
+          for(let x = a; x < b; x++){
+            const c = K[x], v = c === -2 ? 3 : c === -1 ? 2 : val[c];
+            if(v === 3){ res = 3; break; }
+            if(v !== 2) allDraw = false;
+          }
+          if(res !== 3 && allDraw) res = 2;
+        } else if(a === b){
+          res = mated[j] ? 3 : 2;
+        } else {
+          let allWin = true;
+          for(let x = a; x < b; x++){
+            const c = K[x], v = c === -2 ? 3 : c === -1 ? 2 : val[c];
+            if(v === 2){ res = 2; break; }
+            if(v !== 3) allWin = false;
+          }
+          if(res !== 2 && allWin) res = 3;
+        }
+        if(res !== 1){ val[i] = res; changed = true; } else pending[w++] = j;
+      }
+      n = w;
+      if(!changed) break;
+    }
+    for(let q = 0; q < n; q++) val[ids[pending[q]]] = 2;
+    return val;
+  }
+  // Full-board probe (pawn on any file); returns 'win' | 'draw' | null (illegal)
+  function kpkProbe(stm, wk, bk, p){
+    if(!KPK) KPK = kpkBuild();
+    if((p>>3) < 1 || (p>>3) > 6) return null;
+    if((p&7) > 3){ wk = wk ^ 7; bk = bk ^ 7; p = p ^ 7; }
+    if(!kpkLegal(stm, wk, bk, p)) return null;
+    const v = KPK[kpkIdx(stm, wk, bk, p)];
+    return v === 3 ? 'win' : v === 2 ? 'draw' : null;
+  }
+  // Each legal move with its result, in full-board coordinates
+  function kpkMoves(stm, wk, bk, p){
+    const res = [];
+    if(stm === 0){
+      for(const t of KPK_KMOVES[wk]){ if(t !== p && kpkDist(t, bk) > 1) res.push({ piece:'K', from:wk, to:t, result:kpkProbe(1, t, bk, p) }); }
+      const f = p + 8;
+      if(f !== wk && f !== bk){
+        if((f>>3) === 7){
+          const m = (p&7) > 3;
+          const win = kpkPromoWins(m ? wk^7 : wk, m ? bk^7 : bk, m ? f^7 : f);
+          res.push({ piece:'P', from:p, to:f, promo:true, result: win ? 'win' : 'draw' });
+        } else {
+          res.push({ piece:'P', from:p, to:f, result:kpkProbe(1, wk, bk, f) });
+          if((p>>3) === 1 && p+16 !== wk && p+16 !== bk) res.push({ piece:'P', from:p, to:p+16, result:kpkProbe(1, wk, bk, p+16) });
+        }
+      }
+    } else {
+      for(const t of KPK_KMOVES[bk]){
+        if(kpkDist(t, wk) <= 1 || kpkPawnAttacks(p, t)) continue;
+        res.push({ piece:'K', from:bk, to:t, capture: t === p, result: t === p ? 'draw' : kpkProbe(0, wk, t, p) });
+      }
+    }
+    return res;
+  }
+
+  // ================= Endgame trainer: positions + screen =================
+  var EG_STATS_KEY = 'openingsEndgameStats_v1';
+  var EG_THEMES = {
+    square:     { label: 'Rule of the square', tip: 'Count the race: can the defending king step into the pawn\'s square in time? Remember who moves first, and that a pawn on its starting rank can jump two.' },
+    opposition: { label: 'Opposition & key squares', tip: 'The attacker wins by reaching a key square (two squares in front of the pawn, or one if the pawn is past the halfway line). Taking the opposition decides who gets there.' },
+    rookpawn:   { label: 'Rook pawn', tip: 'With an a- or h-pawn the defender usually draws just by reaching the corner. The attacker needs to keep the king out of it entirely.' },
+    advanced:   { label: 'Advanced pawn', tip: 'Pawn on the 6th or 7th: watch for stalemate tricks and whether the defender can reach the queening square.' }
+  };
+  var eg = { ground: null, pos: null, answered: false, theme: 'mixed', building: false };
+
+  function egRand(n){ return Math.floor(Math.random() * n); }
+  function egSq(f, r){ return r*8 + f; }
+  function egName(s){ return 'abcdefgh'[s&7] + ((s>>3) + 1); }
+  function egLoadStats(){ try{ return JSON.parse(localStorage.getItem(EG_STATS_KEY) || '{}') || {}; }catch(e){ return {}; } }
+  function egSaveStats(s){ try{ localStorage.setItem(EG_STATS_KEY, JSON.stringify(s)); }catch(e){} }
+
+  // Candidate positions per theme (canonical: White has the pawn). Returns {stm,wk,bk,p} or null.
+  function egSample(theme){
+    let pf, pr, p, wk, bk;
+    const stm = egRand(2);
+    if(theme === 'square'){
+      pf = egRand(8); pr = 1 + egRand(4); p = egSq(pf, pr);
+      const q = egSq(pf, 7), need = (7 - pr) - (pr === 1 ? 1 : 0);
+      bk = egRand(64);
+      if(Math.abs(kpkDist(bk, q) - need) > 1 || kpkDist(bk, p) < 2) return null;
+      wk = egRand(64);
+      if(kpkDist(wk, p) < 4 || kpkDist(wk, bk) < 3) return null;
+    } else if(theme === 'opposition'){
+      pf = 1 + egRand(6); pr = 1 + egRand(4); p = egSq(pf, pr);
+      wk = egRand(64); bk = egRand(64);
+      if(kpkDist(wk, p) > 2 || (wk>>3) < pr - 1) return null;
+      if(kpkDist(bk, p + 8) > 2 || (bk>>3) <= pr) return null;
+    } else if(theme === 'rookpawn'){
+      pf = egRand(2) ? 0 : 7; pr = 2 + egRand(4); p = egSq(pf, pr);
+      wk = egRand(64); bk = egRand(64);
+      if(kpkDist(wk, p) > 3 || kpkDist(bk, egSq(pf, 7)) > 3) return null;
+    } else {
+      pf = egRand(8); pr = 5 + egRand(2); p = egSq(pf, pr);
+      wk = egRand(64); bk = egRand(64);
+      if(kpkDist(wk, p) > 2 || kpkDist(bk, egSq(pf, 7)) > 2) return null;
+    }
+    const result = kpkProbe(stm, wk, bk, p);
+    if(!result) return null;
+    // Skip giveaways: defender to move can simply take an undefended pawn
+    if(stm === 1 && kpkDist(bk, p) === 1 && kpkDist(wk, p) > 1) return null;
+    return { stm: stm, wk: wk, bk: bk, p: p, result: result };
+  }
+  function egGenerate(themeChoice){
+    const themes = Object.keys(EG_THEMES);
+    const theme = themeChoice === 'mixed' ? themes[egRand(themes.length)] : themeChoice;
+    const want = egRand(2) ? 'win' : 'draw';          // keep wins and draws roughly 50/50
+    let fallback = null;
+    for(let i = 0; i < 4000; i++){
+      const c = egSample(theme);
+      if(!c) continue;
+      if(c.result === want){ c.theme = theme; return egDecorate(c); }
+      if(!fallback) fallback = c;
+    }
+    if(fallback){ fallback.theme = theme; return egDecorate(fallback); }
+    return null;
+  }
+  // Random colours: half the time the pawn side is Black (board flipped top-to-bottom)
+  function egDecorate(c){
+    c.swap = Math.random() < 0.5;
+    c.strong = c.swap ? 'black' : 'white';
+    c.weak = c.swap ? 'white' : 'black';
+    c.toMove = c.stm === 0 ? c.strong : c.weak;
+    c.d = function(s){ return c.swap ? ((7 - (s>>3))*8 + (s&7)) : s; };
+    const board = new Array(64).fill('');
+    board[c.d(c.wk)] = c.swap ? 'k' : 'K';
+    board[c.d(c.bk)] = c.swap ? 'K' : 'k';
+    board[c.d(c.p)]  = c.swap ? 'p' : 'P';
+    const rows = [];
+    for(let r = 7; r >= 0; r--){
+      let row = '', e = 0;
+      for(let f = 0; f < 8; f++){ const x = board[r*8 + f]; if(x){ if(e){ row += e; e = 0; } row += x; } else e++; }
+      if(e) row += e;
+      rows.push(row);
+    }
+    c.placement = rows.join('/');
+    c.fen = c.placement + ' ' + (c.toMove === 'white' ? 'w' : 'b') + ' - - 0 1';
+    return c;
+  }
+  function egMoveSan(c, m){
+    const to = egName(c.d(m.to));
+    if(m.piece === 'K') return 'K' + (m.capture ? 'x' : '') + to;
+    return to + (m.promo ? '=Q' : '');
+  }
+  function egCap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  function egRenderCoords(orientation){
+    const fe = document.getElementById('egFiles'), re = document.getElementById('egRanks');
+    if(!fe || !re) return;
+    const files = orientation === 'white' ? 'abcdefgh'.split('') : 'hgfedcba'.split('');
+    const ranks = orientation === 'white' ? '87654321'.split('') : '12345678'.split('');
+    fe.innerHTML = files.map(function(f){ return '<span>' + f + '</span>'; }).join('');
+    re.innerHTML = ranks.map(function(r){ return '<span>' + r + '</span>'; }).join('');
+  }
+  function egRenderStats(){
+    const s = egLoadStats(), el = document.getElementById('egStats');
+    if(!el) return;
+    const acc = s.total ? Math.round((s.correct || 0) / s.total * 100) : 0;
+    el.innerHTML = 'Streak: <b>' + (s.streak || 0) + '</b> · Best: <b>' + (s.best || 0) + '</b> · Score: <b>' + (s.correct || 0) + '/' + (s.total || 0) + '</b>' + (s.total ? ' (' + acc + '%)' : '');
+  }
+  function egShowPosition(){
+    const c = eg.pos;
+    if(!c) return;
+    eg.answered = false;
+    const orient = c.strong;
+    if(!eg.ground){
+      eg.ground = window.Chessground(document.getElementById('egCg'), {
+        fen: c.placement, orientation: orient, coordinates: false, viewOnly: true,
+        highlight: { lastMove: false, check: false }, drawable: { enabled: false }
+      });
+    } else {
+      eg.ground.set({ fen: c.placement, orientation: orient, lastMove: undefined, drawable: { autoShapes: [] } });
+    }
+    egRenderCoords(orient);
+    document.getElementById('egTheme').textContent = EG_THEMES[c.theme].label;
+    document.getElementById('egPrompt').innerHTML = '<b>' + egCap(c.toMove) + ' to move.</b> ' + egCap(c.strong) + ' has the pawn — winning or drawn?';
+    document.getElementById('egAnswerRow').style.display = 'flex';
+    document.getElementById('egAfterRow').style.display = 'none';
+    document.getElementById('egResult').style.display = 'none';
+    document.getElementById('egResult').innerHTML = '';
+  }
+  function egNext(){
+    const c = egGenerate(eg.theme);
+    if(!c){ document.getElementById('egPrompt').textContent = 'Could not find a position — try another theme.'; return; }
+    eg.pos = c;
+    egShowPosition();
+  }
+  function egAnswer(guess){
+    if(eg.answered || !eg.pos) return;
+    eg.answered = true;
+    const c = eg.pos, correct = guess === c.result;
+    const s = egLoadStats();
+    s.total = (s.total || 0) + 1;
+    if(correct){ s.correct = (s.correct || 0) + 1; s.streak = (s.streak || 0) + 1; s.best = Math.max(s.best || 0, s.streak); }
+    else s.streak = 0;
+    egSaveStats(s); egRenderStats();
+
+    const wrap = document.getElementById('egWrap');
+    if(wrap){
+      wrap.classList.remove('flash-green', 'flash-red');
+      wrap.classList.add(correct ? 'flash-green' : 'flash-red');
+      setTimeout(function(){ wrap.classList.remove('flash-green', 'flash-red'); }, 260);
+    }
+
+    // Explanation from the solver: the move(s) that matter, with arrows
+    const moves = kpkMoves(c.stm, c.wk, c.bk, c.p);
+    const strongToMove = c.stm === 0;
+    let key = [], detail = '';
+    if(strongToMove && c.result === 'win'){
+      key = moves.filter(function(m){ return m.result === 'win'; });
+      detail = (key.length === 1 ? 'Only winning move: ' : 'Winning moves: ') + key.map(function(m){ return egMoveSan(c, m); }).join(', ');
+    } else if(!strongToMove && c.result === 'draw'){
+      key = moves.filter(function(m){ return m.result === 'draw'; });
+      detail = (key.length === 1 ? 'Only drawing move: ' : 'Drawing moves: ') + key.map(function(m){ return egMoveSan(c, m); }).join(', ');
+    } else if(strongToMove){
+      detail = 'No winning move — every ' + c.strong + ' try lets the defender hold.';
+    } else {
+      detail = 'Every ' + c.weak + ' move loses.';
+    }
+    // Same position with the other side to move: the opposition lesson
+    const flip = kpkProbe(1 - c.stm, c.wk, c.bk, c.p);
+    let flipNote = '';
+    if(flip && flip !== c.result) flipNote = 'With ' + (c.toMove === 'white' ? 'Black' : 'White') + ' to move instead, it would be ' + (flip === 'win' ? 'a win' : 'a draw') + '.';
+
+    const verdict = c.result === 'win' ? 'Win for ' + egCap(c.strong) : 'Draw';
+    const res = document.getElementById('egResult');
+    res.className = 'banner ' + (correct ? 'success' : 'fail');
+    res.style.display = 'block';
+    res.innerHTML = '<div><b>' + (correct ? '✓ Correct' : '✗ Not quite') + '</b> — ' + verdict + '.</div>' +
+      '<div class="details">' + detail + (flipNote ? '\n' + flipNote : '') + '\n' + EG_THEMES[c.theme].tip + '</div>';
+    if(eg.ground && key.length){
+      eg.ground.set({ drawable: { autoShapes: key.map(function(m){ return { orig: egName(c.d(m.from)), dest: egName(c.d(m.to)), brush: 'green' }; }) } });
+    }
+    document.getElementById('egAnswerRow').style.display = 'none';
+    document.getElementById('egAfterRow').style.display = 'flex';
+    const link = document.getElementById('egLichess');
+    if(link) link.href = 'https://lichess.org/analysis/standard/' + c.fen.replace(/ /g, '_') + '?color=' + c.strong;
+  }
+  // Called whenever the Endgames tab is shown
+  function egOnShow(){
+    egRenderStats();
+    if(eg.pos){ if(eg.ground) setTimeout(function(){ eg.ground.redrawAll(); }, 0); return; }
+    if(eg.building) return;
+    eg.building = true;
+    document.getElementById('egPrompt').textContent = 'Preparing endgame tables…';
+    // Let the screen paint before the one-off table build
+    setTimeout(function(){
+      if(!KPK) KPK = kpkBuild();
+      eg.building = false;
+      egNext();
+    }, 50);
+  }
+  (function(){
+    const w = document.getElementById('egWinBtn'), d = document.getElementById('egDrawBtn');
+    w && w.addEventListener('click', function(){ egAnswer('win'); });
+    d && d.addEventListener('click', function(){ egAnswer('draw'); });
+    const n = document.getElementById('egNextBtn'), sk = document.getElementById('egSkipBtn');
+    n && n.addEventListener('click', egNext);
+    sk && sk.addEventListener('click', egNext);
+    const th = document.getElementById('egThemeSel');
+    th && th.addEventListener('change', function(){ eg.theme = th.value; egNext(); });
+  })();
 
   // Open the current line (Survival: moves played so far; Explorer: moves up to the cursor) in Lichess analysis
   function lichessAnalysisUrl(moves, color){
