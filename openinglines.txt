@@ -3,22 +3,18 @@ As White
 Vienna Gambit | takes 1 | 1. e4 e5 2. Nc3 Nf6 3. f4 exf4 [Blunder by black] 4. e5 Ng8 5. Nf3 d6 6. d4 dxe5 7. Bb5 c6 8. Bc4 exd4 9. Bxf4 Qe7 10. Ne5
 Vienna Gambit | takes 2 | 1. e4 e5 2. Nc3 Nf6 3. f4 exf4 4. e5 Ng8 5. Nf3 d6 6. d4 dxe5 7. Bb5+ c6 8. Bc4 exd4 9. Bxf4 dxc3 10. Bxf7+
 Vienna Gambit | Correct reply | 1. e4 e5 2. Nc3 Nf6 3. f4 d5 4. fxe5 Nxe4 5. Qf3
-Vienna Gambit | Main line 1 | 1. e4 e5 2. Nc3 Nc6 3. f4 exf4 4. Nf3 Nf6 5. Bc4
-Vienna Gambit | Main line 2 | 1. e4 e5 2. Nc3 Nc6 3. f4 exf4 4. Nf3 g5 5. g3 g4 6. Nh4
-Vienna Gambit | Main line 3 | 1. e4 e5 2. Nc3 Nc6 3. f4 exf4 4. Nf3 g5 5. g3 fxg3 6. hxg3
+Vienna Gambit | Declined 3..d6 | 1. e4 e5 2. Nc3 Nf6 3. f4 d6 4. Nf3 exf4 5. d4
+Vienna Gambit | Declined 3..Nc6 | 1. e4 e5 2. Nc3 Nf6 3. f4 Nc6 4. fxe5 Nxe5 5. d4 Nc6 6. e5
 Vienna Game | Stanley Variation 1 | 1. e4 e5 2. Nc3 Nc6 3. Bc4 Bc5 4. Qg4 g6 5. Qf3 Nf6 6. Nge2
 Vienna Game | Stanley Variation 2 | 1. e4 e5 2. Nc3 Nc6 3. Bc4 Bc5 4. Qg4 g6 5. Qf3 Qf6 6. Nd5
-Vienna | Two knights | 1. e4 e5 2. Nc3 Nc6 3. Bc4 Nf6 4. d3 Bc5 5. f4 exf4 6. Bxf4 d6 7. Nf3 Bg4 8. Qd2 O-O 9. O-O-O
-Caro Kann | Long line | 1. e4 c6 2. d4 d5 3. Bd3 dxe4 4. Bxe4 Nf6 5. Nc3 Nxe4 6. Nxe4 Bf5 7. Ng3 Bg6 8. Nf3 e6 9. h4 h6 10. Ne5 Bh7 11. Qh5
+Vienna Game | Two knights | 1. e4 e5 2. Nc3 Nc6 3. Bc4 Nf6 4. d3 Bc5 5. f4 exf4 6. Bxf4 d6 7. Nf3 Bg4 8. Qd2 O-O 9. O-O-O
+Caro Kann | Tal | 1. e4 c6 2. d4 d5 3. e5 Bf5 4. h4 h5 5. Bd3 Bxd3 6. Qxd3 e6 7. Bg5
 Grand Prix | Example attack | 1. e4 c5 2. Nc3 d6 3. f4 Nc6 4. Nf3 g6 5. Bb5 Bd7 6. O-O a6 7. Bxc6 Bxc6 8. d3 Bg7 9. Qe1 Nf6 10. Qh4 O-O 11. f5
 Grand Prix | Weak c pawns | 1. e4 c5 2. Nc3 Nc6 3. f4 e6 4. Nf3 d5 5. Bb5 a6 6. Bxc6+ bxc6 7. d3 Nf6 8. O-O d4 9. Na4 Be7 10. b3 O-O 11. Ne5 Qc7 12. Ba3
 Grand Prix | f4 vs g6 | 1. e4 c5 2. Nc3 Nc6 3. f4 g6 4. Nf3 Bg7 5. a4
-Horwitz |  | 1. e4 e6 2. b3 d5 3. Bb2 Nf6 4. e5 Nfd7 5. f4
-Horwitz |  | 1. e4 e6 2. b3 d5 3. Bb2 dxe4 4. Nc3 Nf6 5. Qe2 Be7 6. Nxe4 O-O 7. O-O-O
-Horwitz |  | 1. e4 e6 2. b3 d5 3. Bb2 dxe4 4. Nc3 Nf6 5. Qe2 Bb4 6. O-O-O Bxc3 7. dxc3 Qe7 8. g4 h6 9. h3
-Horwitz |  | 1. e4 e6 2. b3 d5 3. Bb2 dxe4 4. Nc3 f5 5. Nxe4 fxe4 6. Qh5 g6 7. Qe5
-Horwitz |  | 1. e4 e6 2. b3 d5 3. Bb2 dxe4 4. Nc3 f5 5. Nxe4 fxe4 6. Qh5 Kd7 7. O-O-O
-Caro Kann | fast mate | 1. e4 c6 2. d4 d5 3. Bd3 Nf6 4. e5 Nfd7 5. e6 fxe6 6. Qh5
+Horwitz | 3…Nf6 | 1. e4 e6 2. b3 d5 3. Bb2 Nf6 4. e5 Nfd7 5. f4 c5 6. Qg4
+Horwitz | takes 4…f5 | 1. e4 e6 2. b3 d5 3. Bb2 dxe4 4. Nc3 f5 5. d3 exd3 6. Bxd3 Nf6 7. Qe2
+Horwitz | takes 4…Nf6 | 1. e4 e6 2. b3 d5 3. Bb2 dxe4 4. Nc3 Nf6 5. Qe2 Be7 6. O-O-O O-O 7. g4
 
 As Black
 
