@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Chess Openings">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Chess Openings Survivor — v1.408</title>
+<title>Chess Openings Survivor — v1.409</title>
 <style>
 :root{--panel:#171a33;--card:#1c2142;--line:#2a2f5f;--text:#eef2ff;--muted:#9fb1ff;}
 *{box-sizing:border-box}
@@ -405,7 +405,7 @@ piece.fading {
 <body>
 
 <header>
-  <h1>Chess Openings Survivor — v1.408</h1>
+  <h1>Chess Openings Survivor — v1.409</h1>
   <div id="localFileBanner" style="display:none;background:#7d2020;color:#ffd6a6;border-radius:8px;padding:8px 14px;margin-bottom:10px;font-size:13px;font-weight:bold;text-align:center">
     ⚠️ You are using a local file — this may not be the latest version.
     <a href="https://ultraproro.github.io/chess-opening-book/" style="color:#fff;margin-left:8px;text-decoration:underline">Open live version ↗</a>
@@ -3699,52 +3699,59 @@ function applyBookText(t){
 }
 
 async function loadFromGithub(){
-  const repo=(document.getElementById("ghRepo").value || "").trim();
+  const repo=(document.getElementById("ghRepo").value || "").trim() || DEFAULT_GH_REPO;
   const token=(document.getElementById("ghToken").value || "").trim();
   const url=(document.getElementById("ghUrl").value || "").trim();
   saveGithubSettings();
 
-  try{
-    setStatus("Loading...");
-    let text = null;
+  setStatus("Loading...");
+  let text = null, problem = "";
 
-    if(repo && token){
-      const api=`https://api.github.com/repos/${repo}/contents/${GH_FILE_PATH}`;
-      const r=await fetch(api, {
-        headers: {
-          "Authorization":"Bearer "+token,
-          "Accept":"application/vnd.github+json"
-        }
+  // 1. GitHub API with the token (always the newest copy)
+  if(repo && token){
+    try{
+      const r=await fetch(`https://api.github.com/repos/${repo}/contents/${GH_FILE_PATH}`, {
+        headers: { "Authorization":"Bearer "+token, "Accept":"application/vnd.github+json" }, cache:"no-store"
       });
       if(r.ok){
         const j=await r.json();
         if(j && j.content) text = decodeBase64Unicode(j.content);
+      } else if(r.status===401){
+        problem = "token rejected (expired or revoked)";
+      } else if(r.status===403){
+        problem = "token not allowed, or rate-limited";
       } else if(r.status===404){
-        throw new Error("File not found");
-      } else if(r.status===401 || r.status===403){
-        throw new Error("Auth failed");
+        problem = "file or repo not found with this token";
       } else {
-        throw new Error("HTTP "+r.status);
+        problem = "GitHub error " + r.status;
       }
-    }
+    }catch(e){ problem = "couldn't reach GitHub (" + e.message + ")"; }
+  } else if(!token){
+    problem = "no token entered";
+  }
 
-    if(!text && url){
-      const r=await fetch(url,{cache:"no-store"});
-      if(!r.ok) throw new Error("HTTP "+r.status);
-      text = await r.text();
-    }
+  // 2. Fallback: the public copy (the repo is public, so no token is needed to read it)
+  if(!text){
+    const pub = url || `https://raw.githubusercontent.com/${repo}/main/${GH_FILE_PATH}`;
+    try{
+      const r=await fetch(pub + (pub.indexOf("?")<0 ? "?" : "&") + "t=" + Date.now(), {cache:"no-store"});
+      if(r.ok) text = await r.text();
+      else problem = (problem ? problem + "; " : "") + "public copy returned " + r.status;
+    }catch(e){ problem = (problem ? problem + "; " : "") + "couldn't reach the public copy (" + e.message + ")"; }
+  }
 
-    if(!text || text.length<5){
-      setStatus("No valid book found");
-      return;
-    }
-
+  if(!text || text.length<5 || !/As White/i.test(text) || !/As Black/i.test(text)){
+    setStatus("Load failed — " + (problem || "file is empty or missing its As White / As Black headings"));
+    return;
+  }
+  try{
     applyBookText(text);
-    setStatus("Loaded from GitHub");
   }catch(e){
     console.error(e);
-    setStatus("Load failed");
+    setStatus("Load failed — book loaded but couldn't be applied (" + e.message + ")");
+    return;
   }
+  setStatus(problem ? ("Loaded from GitHub (public copy) — " + problem + ". Saving will need a working token.") : "Loaded from GitHub ✓");
 }
 
 function exportCurrentBook(){
@@ -3792,8 +3799,11 @@ async function saveToGithub(){
     if(check.status===200){
       const j=await check.json();
       sha=j.sha;
+    } else if(check.status===401) {
+      setStatus("Save failed — token rejected (expired or revoked). Create a new token on GitHub.");
+      return;
     } else if(check.status!==404) {
-      setStatus("Check failed ("+check.status+")");
+      setStatus("Save failed — GitHub returned " + check.status + (check.status===403 ? " (token lacks write access)" : ""));
       return;
     }
 
